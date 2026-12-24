@@ -31,3 +31,10 @@
 - **Found:** compared `leadScope` with the rules in the comment above it, then checked every route that reads a lead.
 - **Cause:** managers got the same "everything" filter as admins. Separately, opening a lead or adding a note by id checked no permissions, so any signed-in user could reach any lead.
 - **Fix:** managers are limited to their team, and both by-id routes use the same rule. They return 404 so that they do not reveal which ids exist.
+
+## 5. Notes empty after the migration
+
+- **Found:** read `003_notes_content.sql`.
+- **Cause:** it copied `body` to `content` only `WHERE content IS NOT NULL`. The column was new, so every row was NULL and nothing was copied. The text was never lost; the app just reads `content`.
+- **Fix:** new migration 005 copies `body` where `content` is NULL. 003 is unchanged because it has already run in production. The seed script also wrote only `body`, so it now writes both.
+- **Deploy:** run `npm run migrate`.
