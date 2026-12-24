@@ -25,3 +25,9 @@
 - **Cause:** two extra queries per lead (owner name, note count). With 400 leads that is about 800 round trips of 10 ms, roughly 8 seconds.
 - **Fix:** one query with a join and a count subquery, plus an index on `notes.lead_id` (migration 004).
 - **Later:** the list is not paginated, so the response still grows with the number of leads.
+
+## 4. Sales manager sees Accounts leads
+
+- **Found:** compared `leadScope` with the rules in the comment above it, then checked every route that reads a lead.
+- **Cause:** managers got the same "everything" filter as admins. Separately, opening a lead or adding a note by id checked no permissions, so any signed-in user could reach any lead.
+- **Fix:** managers are limited to their team, and both by-id routes use the same rule. They return 404 so that they do not reveal which ids exist.
