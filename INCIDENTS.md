@@ -5,3 +5,10 @@
 - **Found:** ran `npm test` on a fresh clone with Node 22.
 - **Cause:** `node --test test/` treats `test/` as a file to run on Node 22, not a folder to search.
 - **Fix:** the script is now `node --test`, which finds the test files itself.
+
+## 1. Late-night leads missing from the summary
+
+- **Found:** compared the two ends of the date window in `digestWindow`. The end had `+05:30`, the start did not. A test run with `TZ=UTC` reproduced it.
+- **Cause:** a time without an offset is read in the server's time zone. AWS Lambda runs in UTC in every region, so the window started at 05:30 IST. Leads from 00:00 to 05:30 IST never appeared in any summary. The README and the code comment wrongly said the clock was IST.
+- **Fix:** added `+05:30` to the start and corrected the README.
+- **Note:** summaries already sent are not re-sent.
