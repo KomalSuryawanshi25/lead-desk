@@ -2,7 +2,7 @@
 
 
 I used Claude (AI) to find the causes and write the fixes and tests. I applied them
-one at a time, ran the tests and committed each one. The chat is linked in TRANSCRIPT.md.
+one at a time, ran the tests and committed each one.
 
 
 
