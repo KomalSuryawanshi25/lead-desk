@@ -38,3 +38,16 @@
 - **Cause:** it copied `body` to `content` only `WHERE content IS NOT NULL`. The column was new, so every row was NULL and nothing was copied. The text was never lost; the app just reads `content`.
 - **Fix:** new migration 005 copies `body` where `content` is NULL. 003 is unchanged because it has already run in production. The seed script also wrote only `body`, so it now writes both.
 - **Deploy:** run `npm run migrate`.
+
+## 6. Duplicate thank-you messages and leads
+
+- **Found:** the form sends a `submission_id`, but the server only stored it and never checked it.
+- **Cause:** a second tap sent a second request with the same id, and both were processed. The button also stayed enabled.
+- **Fix:** a unique index on `submission_id` (migration 006), so the database rejects repeats across Lambda copies. The email is sent only for a new row. The button is disabled while sending.
+- **Trade-off:** the lead is now saved before the email. If the email fails, it is logged and not retried.
+- **Existing duplicates:** left in place for the sales team to review.
+
+## Noticed but not changed
+
+- There is no real login: the API trusts the `x-user-id` header, so anyone can act as any user.
+- `POST /api/internal/digest` needs no authentication and returns lead names and emails. Fix this before real use, together with the scheduler's configuration.

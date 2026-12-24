@@ -37,15 +37,29 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
     }
     const leadTeam = TEAMS.includes(team) ? team : 'sales';
 
-    await mailer.send({
-      to: email,
-      subject: 'Thanks for your enquiry',
-      body: `Hi ${name.trim()}, thanks for getting in touch. Our ${leadTeam} team will reply shortly.`,
-    });
-
+    // Save first. The unique index rejects a repeat, even from another Lambda copy.
     const result = db
-      .prepare('INSERT INTO leads (name, email, phone, message, team, submission_id) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(name.trim(), email.trim(), phone ?? null, message.trim(), leadTeam, submission_id ?? null);
+      .prepare(
+        `INSERT INTO leads (name, email, phone, message, team, submission_id) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (submission_id) DO NOTHING`,
+      )
+      .run(name.trim(), email.trim(), phone ?? null, message.trim(), leadTeam, submission_id || null);
+
+    if (result.changes === 0) {
+      const { id } = db.prepare('SELECT id FROM leads WHERE submission_id = ?').get(submission_id);
+      return res.status(200).json({ id });
+    }
+
+    try {
+      await mailer.send({
+        to: email.trim(),
+        subject: 'Thanks for your enquiry',
+        body: `Hi ${name.trim()}, thanks for getting in touch. Our ${leadTeam} team will reply shortly.`,
+      });
+    } catch (err) {
+      // The lead is saved, so do not fail the request.
+      console.error(`Thank-you email failed for lead ${result.lastInsertRowid}:`, err);
+    }
 
     res.status(201).json({ id: Number(result.lastInsertRowid) });
   });
