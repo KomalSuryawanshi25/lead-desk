@@ -18,3 +18,10 @@
 - **Found:** the counter was a variable in `app.js`. The README says Lambda runs several copies and shuts idle ones down.
 - **Cause:** each copy kept its own count, and a new copy started at zero. A laptop runs one long-lived process, so it looked fine there. The day also rolled over at UTC midnight (05:30 IST).
 - **Fix:** `/api/stats` now counts today's leads (IST) in the database.
+
+## 3. Lead list takes several seconds
+
+- **Found:** read the `GET /api/leads` handler and saw queries inside a loop.
+- **Cause:** two extra queries per lead (owner name, note count). With 400 leads that is about 800 round trips of 10 ms, roughly 8 seconds.
+- **Fix:** one query with a join and a count subquery, plus an index on `notes.lead_id` (migration 004).
+- **Later:** the list is not paginated, so the response still grows with the number of leads.
